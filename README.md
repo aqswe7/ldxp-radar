@@ -67,11 +67,33 @@ POST /shopApi/Shop/goodsList
 
 ## 最快启动
 
-要求 Node.js 24 或更高版本。
+### Windows 单文件版（推荐）
 
-### 双击启动
+从 [GitHub Releases](https://github.com/aqswe7/ldxp-radar/releases) 下载：
 
-在资源管理器中双击：
+```text
+LDXP-Radar-Windows-x64.exe
+```
+
+双击 EXE 即会启动服务并打开浏览器，不需要安装 Node.js，也不需要下载源码。请保持控制台窗口打开；关闭窗口或按 `Ctrl+C` 即可停止服务。重复双击时会直接打开已经运行的页面，不会启动第二个服务。
+
+当前 EXE 尚未购买代码签名证书。Windows SmartScreen 首次提示时，请核对下载来源和 Release 中的 SHA-256；确认无误后可选择“更多信息 → 仍要运行”。
+
+EXE 的本机数据保存在：
+
+```text
+%LOCALAPPDATA%\LDXP Radar
+```
+
+数据库位于 `%LOCALAPPDATA%\LDXP Radar\data\ldxp-radar.sqlite`。可选配置文件位于 `%LOCALAPPDATA%\LDXP Radar\.env.local`。更换新版 EXE 不会删除这个目录中的数据。
+
+发布的 EXE 不含任何预置店铺、商品、数据库、备份、Merchant-Token 或管理口令。
+
+### 源码运行
+
+源码运行要求 Node.js 24 或更高版本。
+
+Windows 用户可在资源管理器中双击：
 
 ```text
 启动货源雷达.cmd
@@ -79,7 +101,7 @@ POST /shopApi/Shop/goodsList
 
 启动窗口必须保持打开。关闭窗口或按 `Ctrl+C` 即可停止服务。
 
-### PowerShell 启动
+也可以使用 PowerShell：
 
 ```powershell
 # 先进入你克隆后的 ldxp-radar 项目目录
@@ -283,4 +305,8 @@ LDXP_MAX_PAGES=200
 npm run check
 npm test
 npm run dev
+npm ci
+npm run build:windows
 ```
+
+`npm run build:windows` 需要 Windows x64 和 Node.js 24.14.0，输出位于 `dist/`。构建过程只嵌入源码 bundle 和 `public/` 静态资源，不读取 `.env.local`、`data/`、SQLite 文件或店铺备份。

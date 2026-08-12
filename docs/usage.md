@@ -4,12 +4,35 @@
 
 ## 环境要求
 
-- Node.js 24 或更高版本
+- Windows 单文件 EXE：Windows x64，无需安装 Node.js 或 Git
+- 源码运行：Node.js 24 或更高版本
 - Git（克隆源码时需要）
-- 项目零第三方 npm 依赖，克隆后无需执行 `npm install`
+- 项目没有第三方运行时 npm 依赖，直接运行源码时无需执行 `npm install`
 - Windows 可使用项目自带启动脚本；macOS/Linux 可直接运行 `npm start`
 
 ## 获取并启动
+
+### Windows 单文件版
+
+从 [GitHub Releases](https://github.com/aqswe7/ldxp-radar/releases) 下载 `LDXP-Radar-Windows-x64.exe`，核对 `SHA256SUMS.txt` 后双击运行。服务默认打开：
+
+```text
+http://127.0.0.1:3210
+```
+
+控制台窗口必须保持打开。关闭窗口或按 `Ctrl+C` 会停止服务；再次双击 EXE 会打开已经运行的页面。
+
+当前程序没有代码签名。Windows SmartScreen 首次提示时，请先确认文件来自本项目的 GitHub Release、SHA-256 一致，再选择“更多信息 → 仍要运行”。
+
+EXE 的数据、运行时缓存和可选配置都保存在：
+
+```text
+%LOCALAPPDATA%\LDXP Radar
+```
+
+其中数据库为 `data\ldxp-radar.sqlite`，可选配置为 `.env.local`。升级或移动 EXE 不会删除该目录。EXE 不包含预置店铺、商品、数据库、备份、Merchant-Token 或管理口令。
+
+### 源码版
 
 ```powershell
 git clone https://github.com/aqswe7/ldxp-radar.git
@@ -112,13 +135,21 @@ notepad .env.local
 
 ## 数据与备份
 
-本机数据默认位于：
+源码版数据库默认位于：
 
 ```text
 data/ldxp-radar.sqlite
 ```
 
+Windows EXE 数据默认位于：
+
+```text
+%LOCALAPPDATA%\LDXP Radar\data\ldxp-radar.sqlite
+```
+
 `data/` 已整体加入 `.gitignore` 和 `.dockerignore`，不会随源码提交。备份完整数据库时，应先停止服务，再复制 SQLite 文件及同目录可能存在的 `-wal`、`-shm` 文件；最稳妥的方式是停止服务后复制整个 `data` 目录。
+
+EXE 用户应先关闭 EXE 窗口，再备份整个 `%LOCALAPPDATA%\LDXP Radar`。更新 EXE 时无需删除此目录。
 
 页面中的 JSON 导出只包含安全的公开店铺视图，不包含 Merchant-Token 或内部原始 Token 字段。但店铺链接仍属于业务数据，应妥善保管。
 
@@ -140,8 +171,12 @@ Docker 数据保存在命名卷 `ldxp-radar-data` 中。`docker compose down` �
 | `npm run dev` | 文件变动时自动重启 |
 | `npm run check` | 检查全部 JavaScript 语法 |
 | `npm test` | 运行 80 项自动化测试 |
+| `npm ci` | 安装构建 EXE 所需的开发依赖 |
+| `npm run build:windows` | 在 Windows x64 + Node.js 24.14.0 上生成单文件 EXE |
 
 测试使用内存数据库或本地模拟服务，不需要 Merchant-Token，也不会访问链动平台。
+
+EXE 构建输出位于 `dist/`，只嵌入源码 bundle 和 `public/` 静态资源；构建器不会读取或打包 `.env.local`、`data/`、SQLite 文件及店铺备份。
 
 ## 常见问题
 

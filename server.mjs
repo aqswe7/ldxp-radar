@@ -12,8 +12,11 @@ import { PublicShopCollector, PublicShopCollectorError } from "./src/public-shop
 import { assertLocalRequest, assertManagementAccess, assertSameOrigin, isLocalRequest, SecurityError } from "./src/security.mjs";
 import { SyncService } from "./src/sync-service.mjs";
 
+const bundledAssets = globalThis.__LDXP_RADAR_ASSETS__ instanceof Map
+  ? globalThis.__LDXP_RADAR_ASSETS__
+  : null;
 const rootDirectory = path.dirname(fileURLToPath(import.meta.url));
-const publicDirectory = path.join(rootDirectory, "public");
+const publicDirectory = bundledAssets ? null : path.join(rootDirectory, "public");
 const database = new RadarDatabase(config.databasePath, config);
 const client = new LdxpClient(config);
 const syncService = new SyncService({ database, client, config });
@@ -204,6 +207,24 @@ async function writeResponseChunk(response, chunk) {
 
 function serveStatic(requestPath, response) {
   const relativePath = requestPath === "/" ? "index.html" : requestPath.replace(/^\/+/, "");
+  const extension = path.extname(relativePath).toLowerCase();
+  const contentType = mimeTypes[extension] || "application/octet-stream";
+
+  if (bundledAssets) {
+    const asset = bundledAssets.get(relativePath.replace(/\\/g, "/"));
+    if (!asset) {
+      sendJson(response, 404, { error: "页面不存在" });
+      return;
+    }
+    response.writeHead(200, {
+      ...securityHeaders(),
+      "content-type": contentType,
+      "cache-control": relativePath === "index.html" ? "no-store" : "public, max-age=300",
+    });
+    response.end(asset);
+    return;
+  }
+
   const filePath = path.resolve(publicDirectory, relativePath);
   const allowedPrefix = `${path.resolve(publicDirectory)}${path.sep}`.toLowerCase();
   if (!filePath.toLowerCase().startsWith(allowedPrefix) || !existsSync(filePath) || !statSync(filePath).isFile()) {
@@ -211,10 +232,9 @@ function serveStatic(requestPath, response) {
     return;
   }
 
-  const extension = path.extname(filePath).toLowerCase();
   response.writeHead(200, {
     ...securityHeaders(),
-    "content-type": mimeTypes[extension] || "application/octet-stream",
+    "content-type": contentType,
     "cache-control": "no-store",
   });
   createReadStream(filePath).pipe(response);

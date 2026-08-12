@@ -18,6 +18,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 24
+          cache: npm
+      - name: Install build dependencies
+        run: npm ci
       - name: Syntax check
         run: npm run check
       - name: Test

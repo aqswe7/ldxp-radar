@@ -8,6 +8,8 @@ private/
 
 # Local dependencies and runtime output
 node_modules/
+build/
+dist/
 *.log
 *.sqlite
 *.sqlite-*
