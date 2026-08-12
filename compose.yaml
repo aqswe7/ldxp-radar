@@ -1,0 +1,17 @@
+services:
+  radar:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3210:3210"
+    env_file:
+      - ${LDXP_ENV_FILE:-.env.local}
+    environment:
+      HOST: 0.0.0.0
+      PORT: 3210
+      DATABASE_PATH: /app/data/ldxp-radar.sqlite
+    volumes:
+      - ldxp-radar-data:/app/data
+
+volumes:
+  ldxp-radar-data:

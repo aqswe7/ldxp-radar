@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LDXP Radar 授权助手</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <main>
+    <p class="eyebrow">LDXP RADAR</p>
+    <h1>授权助手</h1>
+    <p id="summary" class="summary">正在检查本机授权请求...</p>
+    <div id="status" class="status" role="status" aria-live="polite"></div>
+    <div class="actions">
+      <button id="authorize" class="primary" type="button" hidden>授权当前链动页面</button>
+      <button id="open-official" type="button">打开链动商家后台</button>
+      <button id="open-radar" type="button">打开本机货源系统</button>
+    </div>
+    <p class="footnote">扩展不会读取账号密码，也不会在没有点击授权时读取登录凭证。</p>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+.env
+.env.*
+!.env.example
+
+# Local databases, collected shops, exports and backups
+data/
+private/
+
+# Local dependencies and runtime output
+node_modules/
+*.log
+*.sqlite
+*.sqlite-*
+*.db
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

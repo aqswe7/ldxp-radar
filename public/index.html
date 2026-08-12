@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="链动小铺内部货源检索与价格比较工具" />
+    <title>链动货源雷达</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="app-header">
+      <div class="header-copy">
+        <p class="product-label">内部采购工具</p>
+        <h1>链动货源雷达</h1>
+        <p>检索授权货源，比较成本、库存和对接状态。</p>
+      </div>
+      <!-- 商家授权与兼容同步模块暂时保留，仅从首页隐藏，便于以后恢复。 -->
+      <div class="header-actions merchant-compatibility-controls" hidden aria-hidden="true">
+        <span id="connection-status" class="status-badge neutral">正在检查配置</span>
+        <button id="credential-button" class="button secondary" type="button" tabindex="-1">配置授权</button>
+        <button id="sync-button" class="button primary" type="button" tabindex="-1">同步货源</button>
+      </div>
+    </header>
+
+    <main>
+      <section id="notice" class="notice" hidden aria-live="polite"></section>
+
+      <section class="resource-hub" aria-labelledby="resource-hub-title">
+        <div class="resource-hub-intro">
+          <span class="resource-kicker">官方入口</span>
+          <h2 id="resource-hub-title">店铺与服务入口</h2>
+          <p>补货店铺、中转服务与交流群都在这里。</p>
+        </div>
+        <div class="resource-destinations" aria-label="官方服务链接">
+          <a class="resource-destination" href="https://pay.ldxp.cn/shop/9RAXVWMP" target="_blank" rel="noopener noreferrer">
+            <span class="resource-destination-label">链动小铺</span>
+            <strong>进入我的补货店铺</strong>
+            <span class="resource-destination-url">pay.ldxp.cn/shop/9RAXVWMP</span>
+          </a>
+          <a class="resource-destination" href="https://api-hub.asia" target="_blank" rel="noopener noreferrer">
+            <span class="resource-destination-label">API 中转站</span>
+            <strong>访问中转服务</strong>
+            <span class="resource-destination-url">api-hub.asia</span>
+          </a>
+        </div>
+        <div class="community-entry">
+          <div class="community-copy">
+            <span class="resource-destination-label">QQ 交流群</span>
+            <strong class="community-number">1070146460</strong>
+            <p>AI 补货通知群</p>
+          </div>
+          <details class="community-qr">
+            <summary class="button secondary community-qr-toggle">查看群二维码</summary>
+            <div class="community-qr-panel">
+              <img src="/assets/qq-group-1070146460.jpg" width="1031" height="1378" alt="AI 补货通知群 1070146460 的 QQ 群二维码" loading="lazy" decoding="async" />
+              <a class="community-qr-link" href="/assets/qq-group-1070146460.jpg" target="_blank" rel="noopener noreferrer">打开二维码原图</a>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <section aria-labelledby="overview-title">
+        <div class="section-heading">
+          <div>
+            <h2 id="overview-title">货源概览</h2>
+            <p id="last-sync">尚无同步记录</p>
+          </div>
+          <button id="refresh-button" class="button secondary" type="button">刷新页面数据</button>
+        </div>
+        <dl class="metrics" id="metrics" aria-busy="true">
+          <div><dt>商品</dt><dd class="skeleton short"></dd></div>
+          <div><dt>供货商</dt><dd class="skeleton short"></dd></div>
+          <div><dt>有库存</dt><dd class="skeleton short"></dd></div>
+          <div><dt>已对接</dt><dd class="skeleton short"></dd></div>
+          <div><dt>最低成本</dt><dd class="skeleton short"></dd></div>
+        </dl>
+      </section>
+
+      <section class="collection-center" aria-labelledby="collection-title">
+        <div class="section-heading collection-heading">
+          <div>
+            <h2 id="collection-title">已知店铺采集中心</h2>
+            <p id="collection-summary">正在读取已知店铺库</p>
+          </div>
+          <div class="collection-heading-actions">
+            <button id="collection-export-json" class="button secondary" type="button">导出 JSON</button>
+            <button id="collection-export-csv" class="button secondary" type="button">导出 CSV</button>
+            <button id="collection-import-button" class="button secondary" type="button">导入店铺库</button>
+            <input id="collection-import-file" type="file" accept="application/json,.json" hidden />
+            <button id="collection-run-button" class="button primary" type="button">采集已知店铺</button>
+          </div>
+        </div>
+        <p class="collection-notice">货源广场已关闭；系统会保留现有店铺库，并只从已保存、导入或手工添加的公开店铺采集商品。广场接口不可用时不会删除历史店铺或商品。</p>
+        <p id="collection-import-status" class="muted collection-import-status" aria-live="polite"></p>
+        <div class="collection-grid">
+          <form id="collection-shop-form" class="collection-form">
+            <div class="field">
+              <label for="collection-shop-url">公开店铺地址</label>
+              <input id="collection-shop-url" type="url" placeholder="https://pay.ldxp.cn/shop/xxxx" required />
+            </div>
+            <div class="field">
+              <label for="collection-shop-name">店铺名称（可选）</label>
+              <input id="collection-shop-name" type="text" maxlength="120" placeholder="便于内部识别" />
+            </div>
+            <div class="field">
+              <label for="collection-shop-token">shop_token（无法从地址识别时填写）</label>
+              <input id="collection-shop-token" type="text" maxlength="256" autocomplete="off" />
+            </div>
+            <div class="collection-form-actions">
+              <button id="collection-probe-button" class="button secondary" type="button">只探测</button>
+              <button class="button primary" type="submit">保存到店铺库</button>
+            </div>
+            <p id="collection-probe-result" class="muted" aria-live="polite"></p>
+          </form>
+          <div>
+            <div id="collection-metrics" class="collection-metrics"></div>
+            <div id="collection-sources" class="collection-sources" role="list" aria-busy="true"></div>
+            <nav id="collection-pagination" class="collection-pagination" aria-label="已知店铺分页" hidden>
+              <button id="collection-previous-page" class="button secondary" type="button">上一页</button>
+              <span id="collection-page-status" class="collection-page-status" aria-live="polite"></span>
+              <button id="collection-next-page" class="button secondary" type="button">下一页</button>
+            </nav>
+          </div>
+        </div>
+      </section>
+
+      <section class="catalog" aria-labelledby="catalog-title">
+        <div class="section-heading catalog-heading">
+          <div>
+            <h2 id="catalog-title">货源商品</h2>
+            <p id="result-summary">等待数据</p>
+          </div>
+          <button id="export-button" class="button secondary" type="button">导出 CSV</button>
+        </div>
+
+        <form id="filters" class="filters" role="search">
+          <div class="field search-field">
+            <label for="query">搜索商品或供货商</label>
+            <input id="query" name="query" type="search" autocomplete="off" placeholder="例如 ChatGPT Plus" />
+          </div>
+          <div class="field">
+            <label for="platform">主分类</label>
+            <select id="platform" name="platform">
+              <option value="">全部分类</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="canonical-product">标准商品</label>
+            <select id="canonical-product" name="canonicalProduct">
+              <option value="">全部商品</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="delivery-type">交付方式</label>
+            <select id="delivery-type" name="deliveryType">
+              <option value="">全部方式</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="account-mode">账号形态</label>
+            <select id="account-mode" name="accountMode">
+              <option value="">全部形态</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="availability">库存状态</label>
+            <select id="availability" name="availability">
+              <option value="all">全部</option>
+              <option value="available">仅有库存</option>
+              <option value="unavailable">缺货或停用</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="connected">对接状态</label>
+            <select id="connected" name="connected">
+              <option value="all">全部</option>
+              <option value="unconnected">未对接</option>
+              <option value="connected">已对接</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="sort">排序</label>
+            <select id="sort" name="sort">
+              <option value="cost_asc">成本从低到高</option>
+              <option value="cost_desc">成本从高到低</option>
+              <option value="stock_desc">库存从高到低</option>
+              <option value="updated_desc">最近更新</option>
+              <option value="name_asc">商品名称</option>
+            </select>
+          </div>
+          <label class="check-field" for="best-only">
+            <input id="best-only" name="bestOnly" type="checkbox" />
+            <span>同规格只看最低价</span>
+          </label>
+          <label class="check-field" for="review-only">
+            <input id="review-only" name="reviewOnly" type="checkbox" />
+            <span>只看待复核</span>
+          </label>
+          <button id="reset-button" class="button text" type="button">清除筛选</button>
+        </form>
+
+        <div id="table-state" class="table-state" aria-live="polite"></div>
+        <div class="table-shell">
+          <table>
+            <caption>链动货源商品列表</caption>
+            <thead>
+              <tr>
+                <th scope="col">商品</th>
+                <th scope="col">标准分类</th>
+                <th scope="col">供货商</th>
+                <th scope="col" class="number-cell">成本价</th>
+                <th scope="col" class="number-cell hide-tablet">代理价</th>
+                <th scope="col" class="number-cell hide-tablet">最低限价</th>
+                <th scope="col" class="number-cell">库存</th>
+                <th scope="col">对接</th>
+                <th scope="col" class="hide-mobile">更新</th>
+                <th scope="col">操作</th>
+              </tr>
+            </thead>
+            <tbody id="product-rows"></tbody>
+          </table>
+        </div>
+
+        <nav class="pagination" aria-label="商品分页">
+          <button id="previous-page" class="button secondary" type="button">上一页</button>
+          <span id="page-label">第 1 页</span>
+          <button id="next-page" class="button secondary" type="button">下一页</button>
+        </nav>
+      </section>
+
+      <section class="sync-history" aria-labelledby="history-title">
+        <div class="section-heading">
+          <div>
+            <h2 id="history-title">最近同步</h2>
+            <p>用于检查令牌失效、接口错误和部分同步。</p>
+          </div>
+        </div>
+        <div id="sync-runs" class="run-list"></div>
+      </section>
+    </main>
+
+    <dialog id="credential-dialog" class="credential-dialog" aria-labelledby="credential-dialog-title">
+      <form id="credential-form" class="credential-form">
+        <div class="dialog-header">
+          <div>
+            <p class="product-label">仅保存在本机内存</p>
+            <h2 id="credential-dialog-title">快速授权助手</h2>
+          </div>
+          <button id="credential-close" class="dialog-close" type="button" aria-label="关闭授权设置">×</button>
+        </div>
+
+        <p id="credential-mode" class="credential-mode"></p>
+        <div id="credential-error" class="inline-error" role="alert" aria-live="polite" hidden></div>
+
+        <section class="credential-extension" aria-labelledby="credential-extension-title">
+          <div class="credential-extension-heading">
+            <div>
+              <p class="product-label">推荐给新用户</p>
+              <h3 id="credential-extension-title">浏览器扩展一键授权</h3>
+            </div>
+            <span class="credential-security-label">仅限本机</span>
+          </div>
+          <p class="credential-extension-summary">点击后会打开链动小铺官方商家页面。登录完成后，由你再次点击“确认授权”，扩展才会把当前账号的 Merchant-Token 传给本机程序。</p>
+          <button id="credential-extension-start" class="button primary credential-extension-start" type="button" aria-describedby="credential-extension-status">一键登录并授权</button>
+          <p id="credential-extension-status" class="credential-extension-status" data-state="idle" role="status" aria-live="polite">正在检测 LDXP Radar 授权助手扩展。</p>
+          <details class="credential-extension-install">
+            <summary>首次使用：安装授权助手</summary>
+            <ol>
+              <li>打开 <code>edge://extensions</code> 或 <code>chrome://extensions</code>，开启“开发人员模式”。</li>
+              <li>点击“加载解压缩的扩展”，选择下面的扩展目录。</li>
+              <li>返回本页面刷新一次，再点击“一键登录并授权”。</li>
+            </ol>
+            <code class="credential-extension-path">D:\projects\ldxp-radar\extensions\ldxp-auth-bridge</code>
+          </details>
+          <p class="credential-extension-privacy">不读取账号密码或 Cookie；令牌不会保存到扩展存储、浏览器存储、SQLite 或日志。</p>
+        </section>
+
+        <div class="credential-divider" role="separator"><span>未安装扩展时可手动配置</span></div>
+
+        <section class="credential-guide" aria-labelledby="credential-guide-title">
+          <h3 id="credential-guide-title">手动获取 Merchant-Token</h3>
+          <ol>
+            <li><span>1</span><p>打开链动小铺官方商家后台并完成登录。</p></li>
+            <li><span>2</span><p>按 <kbd>F12</kbd> 打开开发者工具，在“网络”中选择 <strong>Fetch/XHR</strong>，刷新页面并点开 <code>GoodsPool/list</code> 请求。</p></li>
+            <li><span>3</span><p>在“请求标头”中复制 <code>Merchant-Token</code> 的值，再返回这里粘贴并校验。</p></li>
+          </ol>
+          <div class="credential-guide-actions">
+            <a class="button secondary" href="https://www.ldxp.cn/merchant/my_parent/source_square" target="_blank" rel="noopener noreferrer">打开官方登录页</a>
+            <button id="credential-paste" class="button text" type="button">从剪贴板粘贴</button>
+          </div>
+        </section>
+
+        <div class="field credential-field">
+          <label for="credential-token">Merchant-Token</label>
+          <input
+            id="credential-token"
+            type="password"
+            minlength="8"
+            maxlength="8192"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            placeholder="粘贴你自己账号请求中的 Merchant-Token"
+            required
+          />
+          <small>保存时会调用一次链动货源接口进行在线校验。令牌不会写入浏览器存储、SQLite 或日志，服务重启后自动清除。</small>
+        </div>
+
+        <div class="credential-warning">
+          本工具不接收链动账号密码，不读取链动网站 Cookie，也不会自动截获请求头。仅使用你有权访问的商家账号。
+        </div>
+
+        <div class="dialog-actions">
+          <button id="credential-clear" class="button text danger-text" type="button" hidden>清除临时授权</button>
+          <span class="dialog-spacer"></span>
+          <button id="credential-cancel" class="button secondary" type="button">取消</button>
+          <button id="credential-submit" class="button primary" type="submit">校验并保存</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="connect-dialog" class="connect-dialog" aria-labelledby="connect-dialog-title">
+      <form id="connect-form" class="connect-form">
+        <div class="dialog-header">
+          <div>
+            <p class="product-label">链动官方接口</p>
+            <h2 id="connect-dialog-title">商品对接设置</h2>
+          </div>
+          <button id="connect-close" class="dialog-close" type="button" aria-label="关闭对接设置">×</button>
+        </div>
+
+        <div class="connect-product-summary">
+          <div>
+            <span>货源商品</span>
+            <strong id="connect-product-name">正在读取</strong>
+          </div>
+          <dl>
+            <div><dt>我的成本</dt><dd id="connect-cost-price">暂无</dd></div>
+            <div><dt>最低售价</dt><dd id="connect-price-limit">暂无</dd></div>
+            <div><dt>预计售价</dt><dd id="connect-sale-price">暂无</dd></div>
+          </dl>
+        </div>
+
+        <div id="connect-error" class="inline-error" hidden></div>
+
+        <div class="connect-grid">
+          <div class="field">
+            <label for="connect-category">所属分类</label>
+            <select id="connect-category" required></select>
+            <small>选择“继承货源”时，链动会自动创建或复用同名分类。</small>
+          </div>
+          <div class="field">
+            <label for="connect-add-type">加价方式</label>
+            <select id="connect-add-type">
+              <option value="1">百分比加价</option>
+              <option value="2">固定金额加价</option>
+              <option value="3">与货源零售价一致</option>
+            </select>
+          </div>
+          <div id="connect-rate-field" class="field">
+            <label for="connect-add-rate">加价百分比</label>
+            <div class="input-suffix">
+              <input id="connect-add-rate" type="number" min="0" max="100000" step="0.001" required />
+              <span>%</span>
+            </div>
+          </div>
+          <div id="connect-price-field" class="field" hidden>
+            <label for="connect-add-price">固定加价金额</label>
+            <div class="input-suffix">
+              <input id="connect-add-price" type="number" min="0" max="10000000" step="0.01" />
+              <span>元</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="field connect-copy-field">
+          <div class="field-label-row">
+            <label for="connect-name">商品名</label>
+            <label class="inline-check"><input id="connect-name-sync" type="checkbox" checked /> 自动同步货源</label>
+          </div>
+          <input id="connect-name" type="text" maxlength="300" required />
+        </div>
+
+        <div class="field connect-copy-field">
+          <div class="field-label-row">
+            <label for="connect-description">商品描述</label>
+            <label class="inline-check"><input id="connect-description-sync" type="checkbox" checked /> 自动同步货源</label>
+          </div>
+          <textarea id="connect-description" rows="7" maxlength="200000"></textarea>
+          <small>描述可能包含 HTML，这是链动货源的原始内容；只会提交给链动。</small>
+        </div>
+
+        <div class="connect-warning">
+          对接会在你的链动店铺中创建商品，属于真实外部操作。提交前请确认售价和同步设置。
+        </div>
+
+        <div class="dialog-actions">
+          <a id="official-connect-link" class="button text" href="https://www.ldxp.cn/merchant/my_parent/source_square" target="_blank" rel="noopener noreferrer">打开官方货源页</a>
+          <span class="dialog-spacer"></span>
+          <button id="connect-cancel" class="button secondary" type="button">取消</button>
+          <button id="connect-submit" class="button primary" type="submit">确认对接</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="classify-dialog" class="credential-dialog" aria-labelledby="classify-dialog-title">
+      <form id="classify-form" class="credential-form">
+        <div class="dialog-header">
+          <div>
+            <p class="product-label">同步与规则升级不会覆盖</p>
+            <h2 id="classify-dialog-title">人工调整分类</h2>
+          </div>
+          <button id="classify-close" class="dialog-close" type="button" aria-label="关闭分类调整">×</button>
+        </div>
+
+        <p id="classify-product-name" class="credential-mode"></p>
+        <div id="classify-error" class="inline-error" hidden></div>
+
+        <div class="connect-grid">
+          <div class="field">
+            <label for="classify-platform">主分类</label>
+            <select id="classify-platform" required></select>
+          </div>
+          <div class="field">
+            <label for="classify-product">标准商品</label>
+            <select id="classify-product" required></select>
+          </div>
+          <div class="field">
+            <label for="classify-delivery">交付方式</label>
+            <select id="classify-delivery" required></select>
+          </div>
+          <div class="field">
+            <label for="classify-mode">账号形态</label>
+            <select id="classify-mode" required></select>
+          </div>
+        </div>
+
+        <div class="dialog-actions">
+          <button id="classify-reset" class="button text danger-text" type="button" hidden>恢复自动分类</button>
+          <span class="dialog-spacer"></span>
+          <button id="classify-cancel" class="button secondary" type="button">取消</button>
+          <button id="classify-submit" class="button primary" type="submit">保存人工分类</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="history-dialog" class="history-dialog" aria-labelledby="history-dialog-title">
+      <div class="history-panel">
+        <div class="dialog-header">
+          <div>
+            <p class="product-label">本地采集记录</p>
+            <h2 id="history-dialog-title">价格历史与来源</h2>
+          </div>
+          <button id="history-close" class="dialog-close" type="button" aria-label="关闭价格历史">×</button>
+        </div>
+        <div id="history-body" class="history-body" aria-live="polite"></div>
+        <div class="dialog-actions">
+          <a id="history-source-link" class="button text" href="#" target="_blank" rel="noopener noreferrer" hidden>查看商品页</a>
+          <span class="dialog-spacer"></span>
+          <button id="history-done" class="button secondary" type="button">关闭</button>
+        </div>
+      </div>
+    </dialog>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+    <script type="module" src="/app.js"></script>
+    <script type="module" src="/collection.js"></script>
+  </body>
+</html>

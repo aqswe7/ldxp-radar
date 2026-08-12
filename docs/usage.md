@@ -1,0 +1,162 @@
+# 使用文档
+
+链动货源雷达当前以“已知店铺库”为主要采集来源。链动小铺货源广场关闭或兼容接口不可用时，历史店铺、商品和采集记录不会被删除。
+
+## 环境要求
+
+- Node.js 24 或更高版本
+- Git（克隆源码时需要）
+- 项目零第三方 npm 依赖，克隆后无需执行 `npm install`
+- Windows 可使用项目自带启动脚本；macOS/Linux 可直接运行 `npm start`
+
+## 获取并启动
+
+```powershell
+git clone https://github.com/aqswe7/ldxp-radar.git
+Set-Location .\ldxp-radar
+npm start
+```
+
+Windows 用户也可以进入项目目录，双击：
+
+```text
+启动货源雷达.cmd
+```
+
+或运行：
+
+```powershell
+Set-ExecutionPolicy -Scope Process Bypass
+.\start-local.ps1
+```
+
+默认页面和健康检查：
+
+```text
+http://127.0.0.1:3210
+http://127.0.0.1:3210/api/health
+```
+
+## 首次使用
+
+公开仓库不包含任何店铺数据库、商品数据或备份。首次启动后，在“已知店铺采集中心”中选择一种方式建立自己的店铺库：
+
+1. 粘贴自己有权访问的公开店铺链接并保存。
+2. 导入自己保存的已知店铺 JSON 文件。
+3. 从另一个实例导出 JSON，再导入当前实例。
+
+支持的 JSON 格式：
+
+```json
+[
+  {
+    "shop_url": "https://pay.ldxp.cn/shop/公开店铺标识",
+    "shop_name": "示例店铺",
+    "interval_minutes": 360
+  }
+]
+```
+
+也支持包含 `shops` 数组的对象。导入文件最大 5 MB，单次最多 5,000 条。CSV 当前用于查看和审计，批量迁移应使用 JSON。
+
+## 日常流程
+
+1. 在“已知店铺采集中心”维护店铺链接。
+2. 点击“采集已知店铺”处理一批到期店铺，或点击单家店铺的“立即采集”。
+3. 使用“直达店铺”打开对应公开店铺页面。
+4. 在商品列表中搜索、分类、比价和查看价格历史。
+5. 定期导出已知店铺 JSON，并备份 SQLite 数据库。
+
+店铺列表采用分页展示。停用店铺只会停止后续采集，不会删除已经保存的商品和历史记录。
+
+## 商家授权与兼容同步
+
+当前首页不显示“等待商家授权”“配置授权”和“同步货源”入口。以下模块仍保留在源码中：
+
+- Merchant-Token 临时授权后端
+- 浏览器授权助手
+- 商家关键词兼容同步
+- 货源广场兼容探测
+- 商品对接服务
+
+开发者需要这些模块时，可通过自己的 `.env.local` 注入有权使用的 Merchant-Token，并自行恢复对应前端入口。不要提交真实 Token、Cookie、管理口令或生产数据库。
+
+浏览器授权助手位于 `extensions/ldxp-auth-bridge`。当前首页入口隐藏，因此普通用户不需要安装。
+
+## 配置
+
+需要自定义配置时：
+
+```powershell
+Copy-Item .env.example .env.local
+notepad .env.local
+```
+
+常用变量：
+
+| 变量 | 默认值 | 说明 |
+| --- | --- | --- |
+| `HOST` / `PORT` | `127.0.0.1` / `3210` | 监听地址与端口 |
+| `DATABASE_PATH` | `./data/ldxp-radar.sqlite` | SQLite 数据库路径 |
+| `LDXP_SHOP_BASE_URL` | `https://pay.ldxp.cn` | 公开店铺基础地址 |
+| `COLLECTION_INTERVAL_MINUTES` | `30` | 已知店铺定时采集间隔，0 关闭 |
+| `COLLECTION_MAX_SHOPS_PER_RUN` | `20` | 每轮最多采集店铺数 |
+| `COLLECTION_MAX_PAGES_PER_SHOP` | `20` | 单店最大分页数 |
+| `LDXP_REQUEST_DELAY_MS` | `1000` | 串行请求间隔 |
+| `LDXP_REQUEST_TIMEOUT_MS` | `20000` | 单请求超时 |
+| `LDXP_RADAR_ADMIN_TOKEN` | 空 | 非本机写操作需要的管理口令 |
+| `LDXP_MERCHANT_TOKEN` | 空 | 仅兼容同步或商品对接模块需要 |
+| `SYNC_INTERVAL_MINUTES` | `360` | 兼容同步间隔，0 关闭 |
+
+默认只监听 `127.0.0.1`。如需手机或其他电脑访问，应自行配置访问控制、防火墙、反向代理和 HTTPS，并设置足够长的 `LDXP_RADAR_ADMIN_TOKEN`。
+
+## 数据与备份
+
+本机数据默认位于：
+
+```text
+data/ldxp-radar.sqlite
+```
+
+`data/` 已整体加入 `.gitignore` 和 `.dockerignore`，不会随源码提交。备份完整数据库时，应先停止服务，再复制 SQLite 文件及同目录可能存在的 `-wal`、`-shm` 文件；最稳妥的方式是停止服务后复制整个 `data` 目录。
+
+页面中的 JSON 导出只包含安全的公开店铺视图，不包含 Merchant-Token 或内部原始 Token 字段。但店铺链接仍属于业务数据，应妥善保管。
+
+## Docker
+
+```powershell
+docker compose up -d --build
+docker compose logs -f radar
+docker compose down
+```
+
+Docker 数据保存在命名卷 `ldxp-radar-data` 中。`docker compose down` 不会删除该卷。
+
+## 常用开发命令
+
+| 命令 | 作用 |
+| --- | --- |
+| `npm start` | 启动服务 |
+| `npm run dev` | 文件变动时自动重启 |
+| `npm run check` | 检查全部 JavaScript 语法 |
+| `npm test` | 运行 80 项自动化测试 |
+
+测试使用内存数据库或本地模拟服务，不需要 Merchant-Token，也不会访问链动平台。
+
+## 常见问题
+
+**页面没有商品**：公开仓库不附带任何货源数据库。先添加或导入公开店铺链接，再运行已知店铺采集。
+
+**采集返回 401、403、429、验证码或非 JSON 页面**：停止请求并按平台规则处理。项目不会绕过访问控制或限流。
+
+**页面没有显示授权或同步按钮**：这是当前版本的预期行为；相关代码模块保留，但首页入口暂时隐藏。
+
+**改代码后页面没有变化**：重启服务，并在浏览器按 `Ctrl+F5` 强制刷新。
+
+**端口被占用**：在 `.env.local` 中修改 `PORT` 后重启。
+
+**启动时报语法或模块错误**：运行 `node --version`，确认版本不低于 24。
+
+## 数据合规
+
+只应采集和使用自己有权访问的数据。请遵守平台协议、访问政策、频率限制、隐私要求和适用法律。不要高频抓取、绕过访问控制、集中转售或公开披露第三方店铺数据。

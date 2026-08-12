@@ -1,0 +1,39 @@
+{
+  "manifest_version": 3,
+  "name": "LDXP Radar 授权助手",
+  "version": "0.1.0",
+  "description": "在用户明确授权后，将当前链动商家登录凭证安全传递给本机 LDXP Radar。",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://www.ldxp.cn/*",
+    "http://127.0.0.1/*",
+    "http://localhost/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "LDXP Radar 授权助手",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://127.0.0.1/*",
+        "http://localhost/*"
+      ],
+      "js": ["radar-bridge.js"],
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["https://www.ldxp.cn/*"],
+      "js": ["ldxp-bridge.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}
