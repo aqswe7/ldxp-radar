@@ -161,9 +161,10 @@ async function main() {
   console.log(`页面地址：${url}`);
   console.log(`数据目录：${root}`);
   console.log(`配置文件：${settingsPath}`);
-  console.log("首次启动会创建空数据库；关闭此窗口或按 Ctrl+C 可停止服务。");
+  console.log("首次启动会创建数据库并导入内置公开店铺；关闭此窗口或按 Ctrl+C 可停止服务。");
 
   globalThis.__LDXP_RADAR_ASSETS__ = loadBundledAssets();
+  globalThis.__LDXP_RADAR_KNOWN_SHOP_SEED__ = getAsset("known-shops-seed.json", "utf8");
   void openWhenReady(url);
   await import(pathToFileURL(materializeModule(root)).href);
 }

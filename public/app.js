@@ -1273,8 +1273,9 @@ async function loadSummary() {
     const cleaned = Number(maintenance.retention?.priceHistoryDeleted || 0)
       + Number(maintenance.retention?.syncRunsDeleted || 0)
       + Number(maintenance.retention?.collectionRunsDeleted || 0);
-    if (changed > 0 || recovered > 0 || cleaned > 0) {
-      showToast(`启动数据维护完成：更新 ${changed} 项，恢复 ${recovered} 个任务，清理 ${cleaned} 条历史记录`);
+    const seeded = Number(maintenance.knownShopSeed?.added || 0);
+    if (changed > 0 || recovered > 0 || cleaned > 0 || seeded > 0) {
+      showToast(`启动数据维护完成：导入 ${seeded} 家店铺，更新 ${changed} 项，恢复 ${recovered} 个任务，清理 ${cleaned} 条历史记录`);
     }
     state.maintenanceShown = true;
   }

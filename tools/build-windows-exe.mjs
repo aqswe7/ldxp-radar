@@ -11,6 +11,7 @@ const packageJson = JSON.parse(await readFile(path.join(root, "package.json"), "
 const buildRoot = path.join(root, "build", "windows-portable");
 const distRoot = path.join(root, "dist");
 const outputPath = path.join(distRoot, "LDXP-Radar-Windows-x64.exe");
+const knownShopSeedPath = path.join(root, "resources", "known-shops-seed.json");
 const nodeVersion = process.version;
 const expectedNodeVersion = "v24.14.0";
 const expectedNodeSha256 = "63c259c81e5d472b5f11c8d506070130cb04a1ecf84b80377a34ed6ec9048088";
@@ -99,6 +100,7 @@ await writeFile(seaConfigPath, JSON.stringify({
     "server-bundle.mjs": bundlePath,
     "public-manifest.json": manifestPath,
     "app-version.txt": versionPath,
+    "known-shops-seed.json": knownShopSeedPath,
     ...assets,
   },
 }, null, 2), "utf8");

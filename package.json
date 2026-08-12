@@ -1,13 +1,13 @@
 {
   "name": "ldxp-radar",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "private": true,
   "type": "module",
   "description": "Self-hosted LDXP source discovery, classification, price comparison, and product connection tool.",
   "scripts": {
     "start": "node --env-file-if-exists=.env.local server.mjs",
     "dev": "node --watch --env-file-if-exists=.env.local server.mjs",
-    "check": "node --check server.mjs && node --check src/classifier.mjs && node --check src/config.mjs && node --check src/connect-service.mjs && node --check src/credential-pairing.mjs && node --check src/db.mjs && node --check src/ldxp-client.mjs && node --check src/normalize.mjs && node --check src/network-safety.mjs && node --check src/security.mjs && node --check src/public-shop-collector.mjs && node --check src/collection-service.mjs && node --check src/sync-service.mjs && node --check public/app.js && node --check public/collection.js && node --check extensions/ldxp-auth-bridge/shared.mjs && node --check extensions/ldxp-auth-bridge/background.js && node --check extensions/ldxp-auth-bridge/radar-bridge.js && node --check extensions/ldxp-auth-bridge/ldxp-bridge.js && node --check extensions/ldxp-auth-bridge/popup.js && node --check tools/windows-sea-bootstrap.cjs && node --check tools/build-windows-exe.mjs",
+    "check": "node --check server.mjs && node --check src/classifier.mjs && node --check src/config.mjs && node --check src/connect-service.mjs && node --check src/credential-pairing.mjs && node --check src/db.mjs && node --check src/known-shop-seed.mjs && node --check src/ldxp-client.mjs && node --check src/normalize.mjs && node --check src/network-safety.mjs && node --check src/security.mjs && node --check src/public-shop-collector.mjs && node --check src/collection-service.mjs && node --check src/sync-service.mjs && node --check public/app.js && node --check public/collection.js && node --check extensions/ldxp-auth-bridge/shared.mjs && node --check extensions/ldxp-auth-bridge/background.js && node --check extensions/ldxp-auth-bridge/radar-bridge.js && node --check extensions/ldxp-auth-bridge/ldxp-bridge.js && node --check extensions/ldxp-auth-bridge/popup.js && node --check tools/windows-sea-bootstrap.cjs && node --check tools/build-windows-exe.mjs",
     "test": "node --test",
     "build:windows": "node tools/build-windows-exe.mjs"
   },

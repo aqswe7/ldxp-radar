@@ -1,4 +1,4 @@
-import { createReadStream, existsSync, statSync } from "node:fs";
+import { createReadStream, existsSync, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,7 +17,13 @@ const bundledAssets = globalThis.__LDXP_RADAR_ASSETS__ instanceof Map
   : null;
 const rootDirectory = path.dirname(fileURLToPath(import.meta.url));
 const publicDirectory = bundledAssets ? null : path.join(rootDirectory, "public");
-const database = new RadarDatabase(config.databasePath, config);
+const filesystemKnownShopSeedPath = path.join(rootDirectory, "resources", "known-shops-seed.json");
+const knownShopSeed = typeof globalThis.__LDXP_RADAR_KNOWN_SHOP_SEED__ === "string"
+  ? globalThis.__LDXP_RADAR_KNOWN_SHOP_SEED__
+  : existsSync(filesystemKnownShopSeedPath)
+    ? readFileSync(filesystemKnownShopSeedPath, "utf8")
+    : null;
+const database = new RadarDatabase(config.databasePath, { ...config, knownShopSeed });
 const client = new LdxpClient(config);
 const syncService = new SyncService({ database, client, config });
 const publicShopCollector = new PublicShopCollector(config);
@@ -570,7 +576,7 @@ if (config.collectionIntervalMinutes > 0) {
 
 server.listen(config.port, config.host, () => {
   console.log(`链动货源雷达已启动: http://${config.host}:${config.port}`);
-  console.log(client.hasCredential() ? "Merchant-Token 已配置" : "Merchant-Token 未配置，当前为只读空库模式");
+  console.log(client.hasCredential() ? "Merchant-Token 已配置" : "Merchant-Token 未配置；公开店铺采集仍可使用");
 });
 
 let shuttingDown = false;

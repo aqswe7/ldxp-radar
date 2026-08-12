@@ -504,6 +504,124 @@ test("retention removes expired and excess history while keeping active runs", (
   database.close();
 });
 
+test("bundled known shop seed imports into an empty database and is idempotent", () => {
+  const seed = {
+    version: "seed-v1",
+    shops: [
+      { shop_url: "https://pay.ldxp.cn/shop/SEED-SHOP-001", shop_name: "种子店铺一" },
+      { shop_url: "https://pay.ldxp.cn/shop/SEED-SHOP-002", shop_name: "种子店铺二" },
+    ],
+  };
+  const database = new RadarDatabase(":memory:", { knownShopSeed: seed });
+
+  assert.deepEqual(database.startupMaintenance.knownShopSeed, {
+    available: true,
+    version: "seed-v1",
+    total: 2,
+    added: 2,
+    reused: 0,
+  });
+  assert.equal(database.getCollectionStats().known_shop_count, 2);
+
+  assert.deepEqual(database.importKnownShopSeed(seed), {
+    available: true,
+    version: "seed-v1",
+    total: 2,
+    added: 0,
+    reused: 2,
+  });
+  assert.equal(database.getCollectionStats().known_shop_count, 2);
+  database.close();
+});
+
+test("bundled known shop seed survives restarts and adds only new shops on upgrade", () => {
+  const directory = mkdtempSync(join(tmpdir(), "ldxp-radar-known-shops-"));
+  const databasePath = join(directory, "radar.sqlite");
+  const firstSeed = {
+    version: "seed-v1",
+    shops: [
+      { shop_url: "https://pay.ldxp.cn/shop/SEED-RESTART-001", shop_name: "重启店铺一" },
+      { shop_url: "https://pay.ldxp.cn/shop/SEED-RESTART-002", shop_name: "重启店铺二" },
+    ],
+  };
+
+  try {
+    const first = new RadarDatabase(databasePath, { knownShopSeed: firstSeed });
+    assert.equal(first.startupMaintenance.knownShopSeed.added, 2);
+    first.close();
+
+    const second = new RadarDatabase(databasePath, { knownShopSeed: firstSeed });
+    assert.equal(second.startupMaintenance.knownShopSeed.added, 0);
+    assert.equal(second.startupMaintenance.knownShopSeed.reused, 2);
+    assert.equal(second.getCollectionStats().known_shop_count, 2);
+
+    const upgraded = second.importKnownShopSeed({
+      version: "seed-v2",
+      shops: [
+        ...firstSeed.shops,
+        { shop_url: "https://pay.ldxp.cn/shop/SEED-RESTART-003", shop_name: "升级新增店铺" },
+      ],
+    });
+    assert.equal(upgraded.added, 1);
+    assert.equal(upgraded.reused, 2);
+    assert.equal(second.getCollectionStats().known_shop_count, 3);
+    second.close();
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test("bundled known shop seed never overwrites an existing user's shop data", () => {
+  const database = new RadarDatabase(":memory:");
+  const shopToken = "SEED-KEEP-USER-DATA";
+  const sourceKey = database.addManualCollectionShop({
+    baseUrl: "https://pay.ldxp.cn",
+    shopToken,
+    url: `https://pay.ldxp.cn/shop/${shopToken}`,
+    name: "用户原始店铺",
+    intervalMinutes: 360,
+  });
+  database.database.prepare(
+    `UPDATE collection_sources SET
+      name = ?, enabled = 0, is_manual = 1, priority = 177, score = 188,
+      score_reason = ?, interval_minutes = 777, last_status = ?, last_error = ?
+    WHERE source_key = ?`,
+  ).run("用户自定义来源名称", "用户自定义评分原因", "failed", "用户保留的错误状态", sourceKey);
+  database.database.prepare(
+    "UPDATE shops SET name = ?, goods_count = ?, tags_json = ?, raw_json = ? WHERE source_key = ?",
+  ).run("用户自定义店铺名称", 42, '["用户标签"]', '{"source":"user"}', sourceKey);
+
+  const result = database.importKnownShopSeed({
+    version: "seed-v2",
+    shops: [{
+      shop_url: `https://pay.ldxp.cn/shop/${shopToken}`,
+      shop_name: "内置种子不应覆盖此名称",
+    }],
+  });
+  assert.equal(result.added, 0);
+  assert.equal(result.reused, 1);
+
+  const source = database.database.prepare(
+    "SELECT * FROM collection_sources WHERE source_key = ?",
+  ).get(sourceKey);
+  assert.equal(source.name, "用户自定义来源名称");
+  assert.equal(source.enabled, 0);
+  assert.equal(source.is_manual, 1);
+  assert.equal(source.priority, 177);
+  assert.equal(source.score, 188);
+  assert.equal(source.score_reason, "用户自定义评分原因");
+  assert.equal(source.interval_minutes, 777);
+  assert.equal(source.last_status, "failed");
+  assert.equal(source.last_error, "用户保留的错误状态");
+
+  const shop = database.database.prepare("SELECT * FROM shops WHERE source_key = ?").get(sourceKey);
+  assert.equal(shop.name, "用户自定义店铺名称");
+  assert.equal(shop.goods_count, 42);
+  assert.equal(shop.tags_json, '["用户标签"]');
+  assert.equal(shop.raw_json, '{"source":"user"}');
+  database.close();
+});
+
 test("known shop library reuses the same public shop when manually added twice", () => {
   const database = new RadarDatabase(":memory:");
   const input = {
@@ -628,4 +746,3 @@ test("enabling or disabling one legacy source updates all rows for the same publ
   );
   database.close();
 });
-

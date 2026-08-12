@@ -8,6 +8,7 @@ import {
   classifyProduct,
   manualClassification,
 } from "./classifier.mjs";
+import { parseKnownShopSeed } from "./known-shop-seed.mjs";
 
 function nowIso() {
   return new Date().toISOString();
@@ -84,6 +85,7 @@ export class RadarDatabase {
     this.database.exec("PRAGMA busy_timeout = 5000");
     if (databasePath !== ":memory:") this.database.exec("PRAGMA journal_mode = WAL");
     this.migrate();
+    this.prepareStatements();
     const maintenanceStartedAt = nowIso();
     this.startupMaintenance = {
       startedAt: maintenanceStartedAt,
@@ -94,9 +96,9 @@ export class RadarDatabase {
       classificationRuleVersion: CLASSIFICATION_RULE_VERSION,
       searchIndex: this.setupSearchIndex(),
       retention: this.runRetentionMaintenance(options, maintenanceStartedAt),
+      knownShopSeed: this.importKnownShopSeed(options.knownShopSeed, maintenanceStartedAt),
       finishedAt: nowIso(),
     };
-    this.prepareStatements();
   }
 
   migrate() {
@@ -448,6 +450,63 @@ export class RadarDatabase {
       runHistoryRetentionDays: runDays,
     };
   }
+
+  importKnownShopSeed(seedInput, importedAt = nowIso()) {
+    if (!seedInput) {
+      return { available: false, version: null, total: 0, added: 0, reused: 0 };
+    }
+
+    const seed = parseKnownShopSeed(seedInput);
+    let added = 0;
+    let reused = 0;
+    const findExisting = this.database.prepare(`
+      SELECT source_key
+      FROM collection_sources
+      WHERE source_type = 'public_shop'
+        AND LOWER(RTRIM(TRIM(COALESCE(base_url, '')), '/')) = LOWER(?)
+        AND TRIM(COALESCE(shop_token, '')) = ?
+      LIMIT 1
+    `);
+
+    this.transaction(() => {
+      for (const shop of seed.shops) {
+        if (findExisting.get(shop.baseUrl, shop.shopToken)) {
+          reused += 1;
+          continue;
+        }
+
+        this.upsertShop({
+          sourceKey: shop.sourceKey,
+          agentKey: null,
+          shopToken: shop.shopToken,
+          name: shop.name,
+          url: shop.url,
+          goodsCount: null,
+          tags: ["内置已知店铺"],
+          raw: { source: "bundled_known_shop_seed", seedVersion: seed.version },
+        }, importedAt);
+
+        this.upsertCollectionSource({
+          sourceType: "public_shop",
+          sourceKey: shop.sourceKey,
+          shopSourceKey: shop.sourceKey,
+          name: shop.name,
+          baseUrl: shop.baseUrl,
+          shopToken: shop.shopToken,
+          enabled: true,
+          isManual: false,
+          priority: 10,
+          score: 10,
+          scoreReason: `内置公开店铺种子 ${seed.version}`,
+          intervalMinutes: 10080,
+        }, importedAt);
+        added += 1;
+      }
+    });
+
+    return { available: true, version: seed.version, total: seed.shops.length, added, reused };
+  }
+
   backfillProductOffers() {
     const rows = this.database.prepare(`
       SELECT p.* FROM products p
